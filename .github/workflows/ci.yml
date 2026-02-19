@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Basic repository checks
+        run: |
+          test -f README.md
+          test -f docs/ARCHITECTURE.md
+          test -f docs/CONTRIBUTING.md
+          test -f .github/pull_request_template.md
+          test -f .github/CODEOWNERS
