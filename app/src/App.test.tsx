@@ -73,7 +73,8 @@ describe('Todo App', () => {
     await userEvent.type(screen.getByLabelText('New todo'), 'Second task{Enter}')
     await userEvent.type(screen.getByLabelText('New todo'), 'Third task{Enter}')
     
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    const initialCount = 3
+    expect(screen.getAllByRole('listitem')).toHaveLength(initialCount)
     expect(screen.getByText('First task')).toBeInTheDocument()
     expect(screen.getByText('Second task')).toBeInTheDocument()
     expect(screen.getByText('Third task')).toBeInTheDocument()
@@ -82,7 +83,7 @@ describe('Todo App', () => {
     expect(screen.getByLabelText('Toggle: Second task')).toBeChecked()
     
     await userEvent.click(screen.getByLabelText('Delete: First task'))
-    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')).toHaveLength(initialCount - 1)
   })
 
   it('persists todos to localStorage', async () => {
