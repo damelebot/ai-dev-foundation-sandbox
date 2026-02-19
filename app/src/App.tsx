@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useTodos } from './useTodos'
 
 export default function App() {
   const { todos, addTodo, toggleTodo, deleteTodo } = useTodos()
   const [input, setInput] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   function handleAdd() {
+    if (!input.trim()) return
     addTodo(input)
     setInput('')
+    inputRef.current?.focus()
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -19,6 +22,7 @@ export default function App() {
       <h1>Todo</h1>
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <input
+          ref={inputRef}
           aria-label="New todo"
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -26,10 +30,10 @@ export default function App() {
           placeholder="What needs to be done?"
           style={{ flex: 1, padding: '6px 8px', fontSize: 16 }}
         />
-        <button onClick={handleAdd}>Add</button>
+        <button onClick={handleAdd} disabled={!input.trim()}>Add</button>
       </div>
-      {todos.length === 0 && <p>No todos yet. Add one above.</p>}
-      <ul style={{ listStyle: 'none', padding: 0 }}>
+      {todos.length === 0 && <p role="status">No todos yet. Add one above.</p>}
+      <ul style={{ listStyle: 'none', padding: 0 }} aria-live="polite" aria-atomic="false">
         {todos.map((todo) => (
           <li
             key={todo.id}
