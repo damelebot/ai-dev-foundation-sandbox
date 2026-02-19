@@ -48,6 +48,11 @@ For every PR, fill evidence links explicitly in the PR body/template:
 2. Verify via API (`requested_reviewers`) when CLI output is ambiguous.
 3. If reviewer assignment is not possible, treat PR as gate-unmet (do not merge).
 
+## PR Topology Rule (single PR)
+- One task = one PR.
+- Do not keep Copilot-generated sub-PRs open as parallel delivery lanes.
+- If Copilot creates a sub-PR, immediately fold its commit(s) into the main task PR and close the sub-PR.
+
 ## Definition of Done (DoD)
 A task is complete only when all are true:
 - Claude implementation commit(s) exist.
