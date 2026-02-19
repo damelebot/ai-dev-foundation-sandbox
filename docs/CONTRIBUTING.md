@@ -28,6 +28,12 @@ Every significant update must include:
 - CI run URL
 - Codex/Copilot review evidence URL (or explicit reason unavailable)
 
+## PR Evidence Link Policy (required)
+For every PR, fill evidence links explicitly in the PR body/template:
+- Codex: URL to review comment/thread (or `N/A` with reason)
+- Copilot/Human: URL to reviewer evidence (or `N/A` with reason)
+- CI Run: URL to the exact run/job used as merge gate
+
 ## Session Management Rules
 - Claude: use explicit session continuity (`--session-id` or `--resume`) for multi-step tasks.
 - Codex: use a fixed review mode (e.g., base/main or uncommitted review) and record which mode was used.
