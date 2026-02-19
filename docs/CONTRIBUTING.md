@@ -1,16 +1,55 @@
 # Contributing
 
-## Workflow
+## Workflow (Orchestrated)
 1. Define acceptance criteria in `tasks/*.md`.
-2. Implement in feature branch.
-3. Run tests and lint locally.
-4. Open PR using template.
-5. Get Codex + Copilot/human review.
+2. Run preflight checks (`workdir`, `branch`, `session`) before agent execution.
+3. Implement in feature branch (Claude Code as primary implementation agent).
+4. Run lint/test/build locally.
+5. Run Codex independent review and apply actionable fixes.
+6. Open/update PR using template.
+7. Request Copilot review as reviewer (UI first). If unavailable, mark gate as blocked.
+8. Merge only after all gates are satisfied.
 
-## Quality Gates
-- CI green
-- Tests added/updated or explicit rationale
-- Risks and rollback noted
+## Orchestration Visibility (required in every update)
+Use this report format in progress updates:
+
+- **Phase**: requirements / implementation / review / fix / merge
+- **Owner**: Iori / Claude / Codex / Copilot
+- **Action**: what was executed
+- **Artifact**: commit/PR/review evidence
+- **Next**: next concrete action
+- **Blocker**: single blocker and minimum decision needed
+
+## URL-based Reporting (required)
+Every significant update must include:
+- Repo URL
+- Branch name
+- PR URL
+- CI run URL
+- Codex/Copilot review evidence URL (or explicit reason unavailable)
+
+## Session Management Rules
+- Claude: use explicit session continuity (`--session-id` or `--resume`) for multi-step tasks.
+- Codex: use a fixed review mode (e.g., base/main or uncommitted review) and record which mode was used.
+- Before each run, verify: correct repository, correct target branch, expected session context.
+
+## Execution Cadence Rules
+- 1 cycle = at least 1 concrete artifact (commit, review note, PR update, or merge action).
+- Status-only cycles are not allowed during active execution windows.
+
+## Copilot Review Gate
+1. Request Copilot as PR reviewer (prefer GitHub UI).
+2. Verify via API (`requested_reviewers`) when CLI output is ambiguous.
+3. If reviewer assignment is not possible, treat PR as gate-unmet (do not merge).
+
+## Definition of Done (DoD)
+A task is complete only when all are true:
+- Claude implementation commit(s) exist.
+- Codex review findings are recorded and addressed (or explicitly waived).
+- Copilot review gate is satisfied (assignment/evidence) or explicitly blocked and approved.
+- CI is green.
+- PR is merged.
+- Retrospective notes captured for next iteration.
 
 ## Bootstrap PR Checklist (TASK-0001)
 - [ ] Branch created from `main`
