@@ -11,3 +11,9 @@
 - CI green
 - Tests added/updated or explicit rationale
 - Risks and rollback noted
+
+## Bootstrap PR Checklist (TASK-0001)
+- [ ] Branch created from `main`
+- [ ] Tiny docs-only change committed
+- [ ] Codex review comments captured in PR conversation
+- [ ] PR opened and CI passing
