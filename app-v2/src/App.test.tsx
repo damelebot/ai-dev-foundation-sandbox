@@ -245,7 +245,7 @@ describe('localStorage persistence', () => {
   })
 
   it('does not crash when localStorage.setItem throws', async () => {
-    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError')
     })
     render(<App />)
