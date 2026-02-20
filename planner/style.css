@@ -115,4 +115,26 @@ button[type='submit']:hover {
   font-size: 1rem;
   line-height: 1;
   user-select: none;
+  touch-action: none;
+}
+
+/* Drag-and-drop states */
+.task-item.dragging {
+  opacity: 0.4;
+}
+
+.task-item.drag-over {
+  border-top: 2px solid #0066cc;
+}
+
+/* Touch drag ghost */
+.touch-ghost {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.85;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  z-index: 1000;
+  padding: 0.625rem;
 }
