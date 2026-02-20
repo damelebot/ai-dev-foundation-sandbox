@@ -110,17 +110,25 @@ function renderTasks() {
       checkbox.setAttribute('aria-label', `Mark "${task.title}" complete`);
       checkbox.addEventListener('change', () => {
         if (!checkbox.checked) return;
-        const current = loadTasks();
-        const idx = current.findIndex((t) => t.id === task.id);
-        if (idx === -1) return;
-        lastDeleted = current[idx];
-        const remaining = current.filter((t) => t.id !== task.id);
-        remaining.sort((a, b) => a.order - b.order).forEach((t, i) => {
-          t.order = i;
-        });
-        saveTasks(remaining);
-        renderTasks();
-        showUndo();
+        li.classList.add('removing');
+        li.addEventListener(
+          'animationend',
+          () => {
+            if (!li.isConnected) return;
+            const current = loadTasks();
+            const idx = current.findIndex((t) => t.id === task.id);
+            if (idx === -1) return;
+            lastDeleted = current[idx];
+            const remaining = current.filter((t) => t.id !== task.id);
+            remaining.sort((a, b) => a.order - b.order).forEach((t, i) => {
+              t.order = i;
+            });
+            saveTasks(remaining);
+            renderTasks();
+            showUndo();
+          },
+          { once: true },
+        );
       });
       li.appendChild(checkbox);
 
@@ -132,6 +140,10 @@ function renderTasks() {
       if (task.deadline) {
         const deadlineSpan = document.createElement('span');
         deadlineSpan.className = 'task-deadline';
+        const today = new Date().toISOString().slice(0, 10);
+        if (task.deadline < today) {
+          deadlineSpan.classList.add('overdue');
+        }
         deadlineSpan.textContent = task.deadline;
         li.appendChild(deadlineSpan);
       }

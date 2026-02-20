@@ -13,7 +13,7 @@
       <form id="task-form" novalidate>
         <div class="form-group">
           <label for="title-input">Title</label>
-          <input type="text" id="title-input" placeholder="Task title" autocomplete="off" />
+          <input type="text" id="title-input" placeholder="Task title" autocomplete="off" aria-required="true" aria-describedby="title-error" />
           <span id="title-error" class="field-error" aria-live="polite" hidden></span>
         </div>
         <div class="form-group">
