@@ -15,6 +15,46 @@ function generateId() {
   return Date.now().toString(16) + '-' + Math.random().toString(16).slice(2);
 }
 
+/** @type {string|null} */
+let draggingId = null;
+/** @type {HTMLElement|null} */
+let touchGhost = null;
+/** @type {string|null} */
+let touchDragId = null;
+let touchOffsetX = 0;
+let touchOffsetY = 0;
+
+/**
+ * Return the closest li[data-id] ancestor (or self), or null.
+ * @param {EventTarget|null} target
+ * @returns {HTMLElement|null}
+ */
+function closestTaskItem(target) {
+  if (!(target instanceof Element)) return null;
+  return /** @type {HTMLElement|null} */ (target.closest('li[data-id]'));
+}
+
+/**
+ * Move the task with `fromId` to the position of the task with `toId`,
+ * reassign sequential order values, persist, and re-render.
+ * @param {string} fromId
+ * @param {string} toId
+ */
+function reorderTasks(fromId, toId) {
+  if (fromId === toId) return;
+  const tasks = loadTasks().slice().sort((a, b) => a.order - b.order);
+  const fromIdx = tasks.findIndex((t) => t.id === fromId);
+  const toIdx = tasks.findIndex((t) => t.id === toId);
+  if (fromIdx === -1 || toIdx === -1) return;
+  const [moved] = tasks.splice(fromIdx, 1);
+  tasks.splice(toIdx, 0, moved);
+  tasks.forEach((t, i) => {
+    t.order = i;
+  });
+  saveTasks(tasks);
+  renderTasks();
+}
+
 /**
  * Render the current task list to #task-list, sorted by order.
  */
@@ -30,6 +70,8 @@ function renderTasks() {
     .forEach((task) => {
       const li = document.createElement('li');
       li.className = 'task-item';
+      li.draggable = true;
+      li.dataset.id = task.id;
 
       const checkbox = /** @type {HTMLInputElement} */ (document.createElement('input'));
       checkbox.type = 'checkbox';
@@ -60,15 +102,153 @@ function renderTasks() {
 }
 
 /**
+ * Attach drag-and-drop event handlers to the task list.
+ * Must be called once after the initial render.
+ */
+function attachDragHandlers() {
+  const list = document.getElementById('task-list');
+  if (!list) return;
+
+  // ── HTML5 Drag and Drop (desktop) ─────────────────────────────────────────
+
+  list.addEventListener('dragstart', (e) => {
+    const li = closestTaskItem(e.target);
+    if (!li) return;
+    draggingId = li.dataset.id || null;
+    li.classList.add('dragging');
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  });
+
+  list.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    const li = closestTaskItem(e.target);
+    if (!li || li.dataset.id === draggingId) return;
+    list.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+    li.classList.add('drag-over');
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  });
+
+  list.addEventListener('dragleave', (e) => {
+    const li = closestTaskItem(e.target);
+    if (!li) return;
+    // Ignore if the pointer is still inside the same li (entering a child element)
+    if (e.relatedTarget instanceof Node && li.contains(e.relatedTarget)) return;
+    li.classList.remove('drag-over');
+  });
+
+  list.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const li = closestTaskItem(e.target);
+    if (li && draggingId && li.dataset.id) {
+      reorderTasks(draggingId, li.dataset.id);
+    }
+    list.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+    draggingId = null;
+  });
+
+  list.addEventListener('dragend', () => {
+    list.querySelectorAll('.dragging, .drag-over').forEach((el) =>
+      el.classList.remove('dragging', 'drag-over'),
+    );
+    draggingId = null;
+  });
+
+  // ── Touch (mobile) ────────────────────────────────────────────────────────
+
+  /** @param {TouchEvent} e */
+  function onTouchMove(e) {
+    if (!touchGhost || !touchDragId) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchGhost.style.top = touch.clientY - touchOffsetY + window.scrollY + 'px';
+    touchGhost.style.left = touch.clientX - touchOffsetX + 'px';
+
+    // Temporarily hide the ghost to hit-test the element underneath
+    touchGhost.style.visibility = 'hidden';
+    const under = document.elementFromPoint(touch.clientX, touch.clientY);
+    touchGhost.style.visibility = '';
+
+    list.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+    const target = under ? closestTaskItem(under) : null;
+    if (target && target.dataset.id !== touchDragId) {
+      target.classList.add('drag-over');
+    }
+  }
+
+  /** @param {TouchEvent} e */
+  function onTouchEnd(e) {
+    if (!touchDragId) return;
+    const touch = e.changedTouches[0];
+    if (touchGhost) touchGhost.style.visibility = 'hidden';
+    const under = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (touchGhost) touchGhost.style.visibility = '';
+    const target = under ? closestTaskItem(under) : null;
+    if (target && target.dataset.id && target.dataset.id !== touchDragId) {
+      reorderTasks(touchDragId, target.dataset.id);
+    }
+    cleanupTouch();
+  }
+
+  function onTouchCancel() {
+    cleanupTouch();
+  }
+
+  function cleanupTouch() {
+    if (touchGhost) {
+      touchGhost.remove();
+      touchGhost = null;
+    }
+    list.querySelectorAll('.dragging, .drag-over').forEach((el) =>
+      el.classList.remove('dragging', 'drag-over'),
+    );
+    touchDragId = null;
+    document.removeEventListener('touchmove', onTouchMove);
+    document.removeEventListener('touchend', onTouchEnd);
+    document.removeEventListener('touchcancel', onTouchCancel);
+  }
+
+  list.addEventListener(
+    'touchstart',
+    (e) => {
+      const handle = /** @type {Element} */ (e.target).closest('.drag-handle');
+      if (!handle) return;
+      const li = closestTaskItem(handle);
+      if (!li) return;
+      e.preventDefault();
+      touchDragId = li.dataset.id || null;
+      const touch = e.touches[0];
+      const rect = li.getBoundingClientRect();
+      touchOffsetX = touch.clientX - rect.left;
+      touchOffsetY = touch.clientY - rect.top;
+      // Create a visual ghost that follows the finger
+      touchGhost = /** @type {HTMLElement} */ (li.cloneNode(true));
+      touchGhost.className = 'task-item touch-ghost';
+      touchGhost.style.width = rect.width + 'px';
+      touchGhost.style.top = rect.top + window.scrollY + 'px';
+      touchGhost.style.left = rect.left + 'px';
+      document.body.appendChild(touchGhost);
+      li.classList.add('dragging');
+      document.addEventListener('touchmove', onTouchMove, { passive: false });
+      document.addEventListener('touchend', onTouchEnd);
+      document.addEventListener('touchcancel', onTouchCancel);
+    },
+    { passive: false },
+  );
+}
+
+/**
  * Application entry point.
  */
 document.addEventListener('DOMContentLoaded', () => {
   const form = /** @type {HTMLFormElement|null} */ (document.getElementById('task-form'));
   const titleInput = /** @type {HTMLInputElement|null} */ (document.getElementById('title-input'));
-  const deadlineInput = /** @type {HTMLInputElement|null} */ (document.getElementById('deadline-input'));
+  const deadlineInput = /** @type {HTMLInputElement|null} */ (
+    document.getElementById('deadline-input')
+  );
   const titleError = document.getElementById('title-error');
 
   renderTasks();
+  attachDragHandlers();
 
   if (!form || !titleInput || !deadlineInput || !titleError) return;
 
