@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Planner</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <h1>Planner</h1>
+
+      <form id="task-form" novalidate>
+        <div class="form-group">
+          <label for="title-input">Title</label>
+          <input type="text" id="title-input" placeholder="Task title" autocomplete="off" />
+          <span id="title-error" class="field-error" aria-live="polite" hidden></span>
+        </div>
+        <div class="form-group">
+          <label for="deadline-input">Deadline (optional)</label>
+          <input type="date" id="deadline-input" />
+        </div>
+        <button type="submit">Add Task</button>
+      </form>
+
+      <ul id="task-list" aria-label="Tasks"></ul>
+    </div>
+
+    <!-- storage must load before app -->
+    <script src="storage.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
