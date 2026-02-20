@@ -24,6 +24,9 @@ let touchDragId = null;
 let touchOffsetX = 0;
 let touchOffsetY = 0;
 
+/** @type {import('./storage.js').Task|null} */
+let lastDeleted = null;
+
 /**
  * Return the closest li[data-id] ancestor (or self), or null.
  * @param {EventTarget|null} target
@@ -56,6 +59,22 @@ function reorderTasks(fromId, toId) {
 }
 
 /**
+ * Show the undo toast.
+ */
+function showUndo() {
+  const toast = document.getElementById('undo-toast');
+  if (toast) toast.hidden = false;
+}
+
+/**
+ * Hide the undo toast.
+ */
+function hideUndo() {
+  const toast = document.getElementById('undo-toast');
+  if (toast) toast.hidden = true;
+}
+
+/**
  * Render the current task list to #task-list, sorted by order.
  */
 function renderTasks() {
@@ -77,6 +96,20 @@ function renderTasks() {
       checkbox.type = 'checkbox';
       checkbox.className = 'task-checkbox';
       checkbox.setAttribute('aria-label', `Mark "${task.title}" complete`);
+      checkbox.addEventListener('change', () => {
+        if (!checkbox.checked) return;
+        const current = loadTasks();
+        const idx = current.findIndex((t) => t.id === task.id);
+        if (idx === -1) return;
+        lastDeleted = current[idx];
+        const remaining = current.filter((t) => t.id !== task.id);
+        remaining.sort((a, b) => a.order - b.order).forEach((t, i) => {
+          t.order = i;
+        });
+        saveTasks(remaining);
+        renderTasks();
+        showUndo();
+      });
       li.appendChild(checkbox);
 
       const titleSpan = document.createElement('span');
@@ -249,6 +282,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderTasks();
   attachDragHandlers();
+
+  const undoBtn = document.getElementById('undo-btn');
+  if (undoBtn) {
+    undoBtn.addEventListener('click', () => {
+      if (!lastDeleted) return;
+      const tasks = loadTasks();
+      lastDeleted.order = tasks.length;
+      saveTasks([...tasks, lastDeleted]);
+      lastDeleted = null;
+      hideUndo();
+      renderTasks();
+    });
+  }
 
   if (!form || !titleInput || !deadlineInput || !titleError) return;
 
