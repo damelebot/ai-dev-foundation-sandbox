@@ -27,6 +27,9 @@ let touchOffsetY = 0;
 /** @type {import('./storage.js').Task|null} */
 let lastDeleted = null;
 
+/** @type {ReturnType<typeof setTimeout>|null} */
+let undoTimer = null;
+
 /**
  * Return the closest li[data-id] ancestor (or self), or null.
  * @param {EventTarget|null} target
@@ -59,19 +62,28 @@ function reorderTasks(fromId, toId) {
 }
 
 /**
- * Show the undo toast.
+ * Show the undo toast and start the 5-second auto-hide timer.
+ * Resets the timer if the toast is already visible.
  */
 function showUndo() {
   const toast = document.getElementById('undo-toast');
   if (toast) toast.hidden = false;
+  if (undoTimer !== null) clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => {
+    hideUndo();
+  }, 5000);
 }
 
 /**
- * Hide the undo toast.
+ * Hide the undo toast and cancel any pending auto-hide timer.
  */
 function hideUndo() {
   const toast = document.getElementById('undo-toast');
   if (toast) toast.hidden = true;
+  if (undoTimer !== null) {
+    clearTimeout(undoTimer);
+    undoTimer = null;
+  }
 }
 
 /**
@@ -287,9 +299,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (undoBtn) {
     undoBtn.addEventListener('click', () => {
       if (!lastDeleted) return;
-      const tasks = loadTasks();
-      lastDeleted.order = tasks.length;
-      saveTasks([...tasks, lastDeleted]);
+      const tasks = loadTasks().slice().sort((a, b) => a.order - b.order);
+      const insertAt = Math.min(lastDeleted.order, tasks.length);
+      tasks.splice(insertAt, 0, lastDeleted);
+      tasks.forEach((t, i) => {
+        t.order = i;
+      });
+      saveTasks(tasks);
       lastDeleted = null;
       hideUndo();
       renderTasks();
