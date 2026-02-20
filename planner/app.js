@@ -16,26 +16,76 @@ function generateId() {
 }
 
 /**
+ * Render the current task list to #task-list, sorted by order.
+ */
+function renderTasks() {
+  const tasks = loadTasks();
+  const list = document.getElementById('task-list');
+  if (!list) return;
+
+  list.innerHTML = '';
+  tasks
+    .slice()
+    .sort((a, b) => a.order - b.order)
+    .forEach((task) => {
+      const li = document.createElement('li');
+      li.className = 'task-item';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'task-title';
+      titleSpan.textContent = task.title;
+      li.appendChild(titleSpan);
+
+      if (task.deadline) {
+        const deadlineSpan = document.createElement('span');
+        deadlineSpan.className = 'task-deadline';
+        deadlineSpan.textContent = task.deadline;
+        li.appendChild(deadlineSpan);
+      }
+
+      list.appendChild(li);
+    });
+}
+
+/**
  * Application entry point.
- * Demonstrates a save → load round-trip and renders task count.
  */
 document.addEventListener('DOMContentLoaded', () => {
-  // Seed a sample task if storage is empty so the round-trip is visible.
-  if (loadTasks().length === 0) {
+  const form = /** @type {HTMLFormElement|null} */ (document.getElementById('task-form'));
+  const titleInput = /** @type {HTMLInputElement|null} */ (document.getElementById('title-input'));
+  const deadlineInput = /** @type {HTMLInputElement|null} */ (document.getElementById('deadline-input'));
+  const titleError = document.getElementById('title-error');
+
+  renderTasks();
+
+  if (!form || !titleInput || !deadlineInput || !titleError) return;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const title = titleInput.value.trim();
+    if (!title) {
+      titleError.textContent = 'Title is required.';
+      titleError.hidden = false;
+      titleInput.focus();
+      return;
+    }
+
+    titleError.hidden = true;
+    titleError.textContent = '';
+
+    const tasks = loadTasks();
     /** @type {import('./storage.js').Task} */
-    const sample = {
+    const newTask = {
       id: generateId(),
-      title: 'My first task',
-      deadline: null,
-      order: 0,
+      title,
+      deadline: deadlineInput.value || null,
+      order: tasks.length,
     };
-    saveTasks([sample]);
-  }
 
-  const tasks = loadTasks();
-
-  const statusEl = document.getElementById('status');
-  if (statusEl) {
-    statusEl.textContent = `${tasks.length} task(s) loaded from storage.`;
-  }
+    saveTasks([...tasks, newTask]);
+    renderTasks();
+    form.reset();
+    titleInput.focus();
+  });
 });

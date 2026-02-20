@@ -23,7 +23,78 @@ h1 {
   margin-bottom: 1rem;
 }
 
-#status {
+/* Task creation form */
+#task-form {
+  margin-bottom: 1.5rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+
+.form-group label {
   font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.form-group input {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.form-group input:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.field-error {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: #c0392b;
+}
+
+button[type='submit'] {
+  padding: 0.5rem 1rem;
+  background: #0066cc;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button[type='submit']:hover {
+  background: #0055aa;
+}
+
+/* Task list */
+#task-list {
+  list-style: none;
+  margin-top: 0.5rem;
+}
+
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.task-title {
+  flex: 1;
+}
+
+.task-deadline {
+  font-size: 0.8125rem;
   color: #555;
+  margin-left: 1rem;
 }
