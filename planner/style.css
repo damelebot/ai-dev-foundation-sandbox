@@ -170,3 +170,35 @@ button[type='submit']:hover {
   z-index: 1000;
   padding: 0.625rem;
 }
+
+/* Overdue deadline */
+.task-deadline.overdue {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+/* Fade-out animation on task deletion */
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.task-item.removing {
+  animation: fadeOut 0.3s ease forwards;
+  pointer-events: none;
+}
+
+/* Responsive layout */
+@media (max-width: 480px) {
+  body {
+    padding: 1rem;
+  }
+
+  button[type='submit'] {
+    width: 100%;
+  }
+}
