@@ -31,6 +31,12 @@ function renderTasks() {
       const li = document.createElement('li');
       li.className = 'task-item';
 
+      const checkbox = /** @type {HTMLInputElement} */ (document.createElement('input'));
+      checkbox.type = 'checkbox';
+      checkbox.className = 'task-checkbox';
+      checkbox.setAttribute('aria-label', `Mark "${task.title}" complete`);
+      li.appendChild(checkbox);
+
       const titleSpan = document.createElement('span');
       titleSpan.className = 'task-title';
       titleSpan.textContent = task.title;
@@ -42,6 +48,12 @@ function renderTasks() {
         deadlineSpan.textContent = task.deadline;
         li.appendChild(deadlineSpan);
       }
+
+      const dragHandle = document.createElement('span');
+      dragHandle.className = 'drag-handle';
+      dragHandle.setAttribute('aria-hidden', 'true');
+      dragHandle.textContent = '⠿';
+      li.appendChild(dragHandle);
 
       list.appendChild(li);
     });
